@@ -61,7 +61,7 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("enabled", true)
             setPadding(0, 36, 0, 16)
             setOnCheckedChangeListener { _, isChecked ->
-                prefs.edit().putBoolean("enabled", isChecked).apply()
+                prefs.edit().putBoolean("enabled", isChecked).commit()
             }
         }
         container.addView(switchEnable)
@@ -71,7 +71,7 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("vi_solar_date", true)
             setPadding(0, 16, 0, 16)
             setOnCheckedChangeListener { _, isChecked ->
-                prefs.edit().putBoolean("vi_solar_date", isChecked).apply()
+                prefs.edit().putBoolean("vi_solar_date", isChecked).commit()
             }
         }
         container.addView(switchViSolar)
@@ -81,7 +81,7 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("strip_cn_lunar", true)
             setPadding(0, 16, 0, 28)
             setOnCheckedChangeListener { _, isChecked ->
-                prefs.edit().putBoolean("strip_cn_lunar", isChecked).apply()
+                prefs.edit().putBoolean("strip_cn_lunar", isChecked).commit()
             }
         }
         container.addView(switchStripCn)
@@ -111,15 +111,55 @@ class MainActivity : Activity() {
             if (idx == savedMode) radioGroup.check(rb.id)
         }
         radioGroup.setOnCheckedChangeListener { _, checkedId ->
-            prefs.edit().putInt("display_mode", checkedId - 100).apply()
+            prefs.edit().putInt("display_mode", checkedId - 100).commit()
         }
         container.addView(radioGroup)
 
+        val btnRestart = Button(this).apply {
+            text = "Khởi động lại SystemUI (Áp dụng ngay)"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#1976D2"))
+            setPadding(32, 28, 32, 28)
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = 40
+            }
+            layoutParams = lp
+            setOnClickListener {
+                isEnabled = false
+                text = "Đang khởi động lại SystemUI..."
+                Thread {
+                    val ok = try {
+                        val p = Runtime.getRuntime().exec(
+                            arrayOf("su", "-c", "killall com.android.systemui || pkill -f com.android.systemui")
+                        )
+                        p.waitFor() == 0
+                    } catch (_: Throwable) {
+                        false
+                    }
+                    runOnUiThread {
+                        isEnabled = true
+                        text = "Khởi động lại SystemUI (Áp dụng ngay)"
+                        if (!ok) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Chưa có quyền Root! Hãy cấp quyền Root cho Lịch Âm HyperOS trong KernelSU/Magisk.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        container.addView(btnRestart)
+
         val note = TextView(this).apply {
-            text = "\nLưu ý: Sau khi đổi tùy chọn, hãy khởi động lại SystemUI (hoặc khởi động lại máy) để áp dụng."
+            text = "\nLưu ý: Lần đầu bấm nút Khởi động lại SystemUI, hãy cấp quyền Root (su) cho ứng dụng trong KernelSU / Magisk / APatch."
             textSize = 13f
             gravity = Gravity.START
-            setPadding(0, 24, 0, 0)
+            setPadding(0, 20, 0, 0)
         }
         container.addView(note)
 
