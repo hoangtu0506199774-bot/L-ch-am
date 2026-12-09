@@ -1,5 +1,7 @@
 package vn.hyperos.licham
 
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.widget.TextView
 import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.XC_MethodHook
@@ -15,14 +17,16 @@ class HyperOSLunarHook : IXposedHookLoadPackage {
         private const val PREF_NAME = "prefs"
         private const val MARKER = "ÂL"
 
+        private val TARGET_PKGS = setOf("com.android.systemui", "com.miui.aod")
+
         private val DATE_VIEW_ID_KEYWORDS = listOf(
             "date", "miui_date", "keyguard_date", "status_bar_date",
             "qs_date", "header_date", "clock_date", "big_date",
-            "calendar_date", "lunar", "date_time"
+            "calendar_date", "lunar", "date_time", "current_date"
         )
 
         private val DATE_TEXT_REGEX = Regex(
-            """(\d{1,2}月\d{1,2}日)|(thg\s*\d{1,2})|((Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+[A-Za-z]+\s+\d{1,2})|((Th\s*\d|CN),\s*\d{1,2})""",
+            """(\d{1,2}月\d{1,2}日)|(\d{1,2}\s*thg\s*\d{1,2})|([A-Za-z]{3,9}\s+\d{1,2},?\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun))|((Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+[A-Za-z]{3,9}\s+\d{1,2})|((Th\s*\d|CN),?\s*\d{1,2}[/\s])""",
             RegexOption.IGNORE_CASE
         )
 
@@ -34,7 +38,7 @@ class HyperOSLunarHook : IXposedHookLoadPackage {
     private var prefs: XSharedPreferences? = null
 
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
-        if (lpparam.packageName != "com.android.systemui") return
+        if (lpparam.packageName !in TARGET_PKGS) return
 
         prefs = XSharedPreferences(PKG_NAME, PREF_NAME).apply {
             makeWorldReadable()
@@ -52,30 +56,50 @@ class HyperOSLunarHook : IXposedHookLoadPackage {
                         val raw = param.args[0] ?: return
                         val text = raw.toString()
                         if (text.isBlank() || text.contains(MARKER)) return
-
-                        prefs?.reload()
-                        val enabled = prefs?.getBoolean("enabled", true) ?: true
-                        if (!enabled) return
-
                         if (!isTargetDateView(tv, text)) return
-
-                        val stripCn = prefs?.getBoolean("strip_cn_lunar", true) ?: true
-                        val mode = prefs?.getInt("display_mode", 0) ?: 0
-                        val lunarStr = LunarCalendar.formatLunar(LunarCalendar.todayLunar(), mode)
-
-                        var updated = text
-                        if (stripCn) {
-                            updated = CN_LUNAR_REGEX.replace(updated, "").trim()
-                                .trimEnd('·', '|', '-', ' ', '\n')
-                        }
-                        param.args[0] = "$updated · $lunarStr"
+                        param.args[0] = appendLunar(text) ?: return
                     }
                 }
             )
-            XposedBridge.log("HyperOSLichAm: Hooked com.android.systemui successfully")
+
+            XposedHelpers.findAndHookMethod(
+                Canvas::class.java,
+                "drawText",
+                String::class.java,
+                Float::class.javaPrimitiveType,
+                Float::class.javaPrimitiveType,
+                Paint::class.java,
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val text = param.args[0] as? String ?: return
+                        if (text.isBlank() || text.contains(MARKER)) return
+                        if (!DATE_TEXT_REGEX.containsMatchIn(text)) return
+                        param.args[0] = appendLunar(text) ?: return
+                    }
+                }
+            )
+
+            XposedBridge.log("HyperOSLichAm: Hooked ${lpparam.packageName} successfully")
         } catch (t: Throwable) {
             XposedBridge.log("HyperOSLichAm: Hook failed: ${t.message}")
         }
+    }
+
+    private fun appendLunar(text: String): String? {
+        prefs?.reload()
+        val enabled = prefs?.getBoolean("enabled", true) ?: true
+        if (!enabled) return null
+
+        val stripCn = prefs?.getBoolean("strip_cn_lunar", true) ?: true
+        val mode = prefs?.getInt("display_mode", 0) ?: 0
+        val lunarStr = LunarCalendar.formatLunar(LunarCalendar.todayLunar(), mode)
+
+        var updated = text
+        if (stripCn) {
+            updated = CN_LUNAR_REGEX.replace(updated, "").trim()
+                .trimEnd('·', '|', '-', ' ', '\n')
+        }
+        return "$updated · $lunarStr"
     }
 
     private fun isTargetDateView(tv: TextView, text: String): Boolean {
