@@ -155,6 +155,15 @@ class MainActivity : Activity() {
         }
         container.addView(btnRestart)
 
+        val btn = Button(this).apply {
+            text = "Khởi động lại SystemUI"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#1976D2"))
+            setOnClickListener {
+                Thread { try { Runtime.getRuntime().exec(arrayOf("su", "-c", "killall com.android.systemui || pkill -f com.android.systemui")).waitFor() } catch (_: Throwable) {} }.start()
+            }
+        }
+        container.addView(btn)
         val note = TextView(this).apply {
             text = "\nLưu ý: Lần đầu bấm nút Khởi động lại SystemUI, hãy cấp quyền Root (su) cho ứng dụng trong KernelSU / Magisk / APatch."
             textSize = 13f
