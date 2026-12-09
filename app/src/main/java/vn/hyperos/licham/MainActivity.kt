@@ -66,6 +66,16 @@ class MainActivity : Activity() {
         }
         container.addView(switchEnable)
 
+        val switchViSolar = Switch(this).apply {
+            text = "Việt hóa Thứ, ngày tháng dương lịch (${LunarCalendar.formatVietnameseSolarDate()})"
+            isChecked = prefs.getBoolean("vi_solar_date", true)
+            setPadding(0, 16, 0, 16)
+            setOnCheckedChangeListener { _, isChecked ->
+                prefs.edit().putBoolean("vi_solar_date", isChecked).apply()
+            }
+        }
+        container.addView(switchViSolar)
+
         val switchStripCn = Switch(this).apply {
             text = "Ẩn / thay thế Âm lịch tiếng Trung có sẵn"
             isChecked = prefs.getBoolean("strip_cn_lunar", true)
@@ -106,7 +116,7 @@ class MainActivity : Activity() {
         container.addView(radioGroup)
 
         val note = TextView(this).apply {
-            text = "\nLưu ý: Sau khi bật module trong LSPosed (Phạm vi: Giao diện hệ thống / com.android.systemui) hoặc đổi tùy chọn, hãy khởi động lại SystemUI để áp dụng."
+            text = "\nLưu ý: Sau khi đổi tùy chọn, hãy khởi động lại SystemUI (hoặc khởi động lại máy) để áp dụng."
             textSize = 13f
             gravity = Gravity.START
             setPadding(0, 24, 0, 0)

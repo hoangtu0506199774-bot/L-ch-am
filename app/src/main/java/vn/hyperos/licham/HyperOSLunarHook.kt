@@ -57,7 +57,7 @@ class HyperOSLunarHook : IXposedHookLoadPackage {
                         val text = raw.toString()
                         if (text.isBlank() || text.contains(MARKER)) return
                         if (!isTargetDateView(tv, text)) return
-                        param.args[0] = appendLunar(text) ?: return
+                        param.args[0] = formatResult(text) ?: return
                     }
                 }
             )
@@ -74,7 +74,7 @@ class HyperOSLunarHook : IXposedHookLoadPackage {
                         val text = param.args[0] as? String ?: return
                         if (text.isBlank() || text.contains(MARKER)) return
                         if (!DATE_TEXT_REGEX.containsMatchIn(text)) return
-                        param.args[0] = appendLunar(text) ?: return
+                        param.args[0] = formatResult(text) ?: return
                     }
                 }
             )
@@ -85,21 +85,27 @@ class HyperOSLunarHook : IXposedHookLoadPackage {
         }
     }
 
-    private fun appendLunar(text: String): String? {
+    private fun formatResult(text: String): String? {
         prefs?.reload()
         val enabled = prefs?.getBoolean("enabled", true) ?: true
         if (!enabled) return null
 
+        val viSolar = prefs?.getBoolean("vi_solar_date", true) ?: true
         val stripCn = prefs?.getBoolean("strip_cn_lunar", true) ?: true
         val mode = prefs?.getInt("display_mode", 0) ?: 0
         val lunarStr = LunarCalendar.formatLunar(LunarCalendar.todayLunar(), mode)
 
-        var updated = text
-        if (stripCn) {
-            updated = CN_LUNAR_REGEX.replace(updated, "").trim()
-                .trimEnd('·', '|', '-', ' ', '\n')
+        val solarPart = if (viSolar && DATE_TEXT_REGEX.containsMatchIn(text)) {
+            LunarCalendar.formatVietnameseSolarDate()
+        } else {
+            var updated = text
+            if (stripCn) {
+                updated = CN_LUNAR_REGEX.replace(updated, "").trim()
+                    .trimEnd('·', '|', '-', ' ', '\n')
+            }
+            updated
         }
-        return "$updated · $lunarStr"
+        return "$solarPart · $lunarStr"
     }
 
     private fun isTargetDateView(tv: TextView, text: String): Boolean {

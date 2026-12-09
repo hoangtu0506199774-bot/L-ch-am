@@ -13,10 +13,6 @@ data class LunarDate(
     val jd: Int
 )
 
-/**
- * Thuật toán chuyển đổi Dương lịch -> Âm lịch Việt Nam (UTC+7)
- * Dựa theo thuật toán thiên văn của tác giả Hồ Ngọc Đức.
- */
 object LunarCalendar {
 
     private val CAN = arrayOf(
@@ -150,6 +146,23 @@ object LunarCalendar {
             cal.get(Calendar.YEAR),
             7
         )
+    }
+
+    fun formatVietnameseSolarDate(): String {
+        val cal = Calendar.getInstance()
+        val thu = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.SUNDAY -> "Chủ Nhật"
+            Calendar.MONDAY -> "Thứ 2"
+            Calendar.TUESDAY -> "Thứ 3"
+            Calendar.WEDNESDAY -> "Thứ 4"
+            Calendar.THURSDAY -> "Thứ 5"
+            Calendar.FRIDAY -> "Thứ 6"
+            Calendar.SATURDAY -> "Thứ 7"
+            else -> ""
+        }
+        val dd = cal.get(Calendar.DAY_OF_MONTH).toString().padStart(2, '0')
+        val mm = (cal.get(Calendar.MONTH) + 1).toString().padStart(2, '0')
+        return "$thu, $dd/$mm"
     }
 
     fun getYearCanChi(year: Int): String {
