@@ -1,0 +1,2 @@
+-keep class vn.hyperos.licham.HyperOSLunarHook { *; }
+-keep class vn.hyperos.licham.LunarCalendar { *; }

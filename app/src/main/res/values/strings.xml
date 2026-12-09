@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lịch Âm HyperOS</string>
+    <string name="xposed_desc">Hiển thị Âm lịch Việt Nam (UTC+7) trên màn hình khóa và thanh thông báo HyperOS nội địa</string>
+</resources>
